@@ -207,16 +207,16 @@ def test_probe_and_verify_stored_xss_confirms_when_persisted():
     assert any(f["category"] == "Stored XSS" for f in result["findings"])
 
 
-def test_probe_and_verify_idor_without_comparison_session_is_inconclusive():
-    # BOLA/IDOR needs a second identity; with only one session the tool must not confirm.
+def test_probe_and_verify_idor_is_inconclusive_for_generic_probing():
+    # BOLA/IDOR is confirmed only by the pinned lab oracles, not by generic probing.
     def handler(request):
         return httpx.Response(200, text="Owner: user-1 Secret project data", headers={"content-type": "text/html"})
-    tools = WebTools("http://localhost/demo")
+    tools = WebTools("http://localhost/app")
     tools.client.close()
     tools.client = httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True)
-    box = ToolBox(tools)  # no comparison_tools
+    box = ToolBox(tools)
     box.pages = [{"forms": [], "endpoints": []}]
-    result = box.probe_and_verify("http://localhost/demo/object", "id", "1", "idor", "GET")
+    result = box.probe_and_verify("http://localhost/app/object", "id", "1", "idor", "GET")
     tools.client.close()
     assert not result["confirmed"]
     assert result["findings"] == []

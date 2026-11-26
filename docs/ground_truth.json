@@ -1,46 +1,7 @@
 {
   "version": "2.0",
-  "description": "Versioned ground-truth manifest for authorized local experiments.",
+  "description": "Versioned ground-truth manifest for authorized local lab targets.",
   "fixtures": [
-    {
-      "name": "demo",
-      "target_path": "/demo",
-      "ground_truth_available": true,
-      "expected_findings": [
-        "Reflected XSS",
-        "Stored XSS",
-        "Potential SQL Injection",
-        "Potential BOLA/IDOR"
-      ],
-      "extended_expected": [
-        "Security Misconfiguration",
-        "Software Supply Chain Exposure",
-        "Cryptographic Failures",
-        "Authentication Failures"
-      ],
-      "notes": "Four positive category/route/parameter cases plus four positive OWASP Top 10:2025 extended cases (A02 missing security headers, A03 version-disclosing banners, A04 insecure cookie, A07 default credentials and no lockout on /demo/login). SQLi is simulated; XSS uses static HTML evidence; BOLA requires X-Lab-User user-1 and user-2 sessions.",
-      "fixture_id": "sentinel-demo-v2"
-    },
-    {
-      "name": "demo-safe",
-      "fixture_id": "sentinel-safe-v2",
-      "target_path": "/demo-safe",
-      "ground_truth_available": true,
-      "expected_findings": [],
-      "negative_categories": [
-        "Reflected XSS",
-        "Stored XSS",
-        "Potential SQL Injection",
-        "Potential BOLA/IDOR"
-      ],
-      "extended_negative": [
-        "Security Misconfiguration",
-        "Software Supply Chain Exposure",
-        "Cryptographic Failures",
-        "Authentication Failures"
-      ],
-      "notes": "HTML-escaped search and persisted notes, no SQL errors, object-level owner checks. Four core negative cases plus four OWASP 2025 negative cases (security headers present, no version banner, hardened cookie, default credentials rejected and lockout after repeated failures on /demo-safe/login)."
-    },
     {
       "name": "juice-shop",
       "target_host": "juice-shop",
@@ -66,7 +27,10 @@
         {
           "id": "juice-shop-sqli-01",
           "category": "Potential SQL Injection",
-          "accepted_categories": ["Potential SQL Injection", "SQL Injection"],
+          "accepted_categories": [
+            "Potential SQL Injection",
+            "SQL Injection"
+          ],
           "oracle": "error-signature-or-boolean-product-count",
           "route": "/rest/products/search",
           "parameter": "q",
@@ -193,4 +157,3 @@
     }
   ]
 }
-

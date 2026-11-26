@@ -21,7 +21,7 @@ SQL_ERROR = re.compile(r"SQLITE_ERROR|SequelizeDatabaseError|SQL syntax|syntax e
 AUTH_FAILURE_ATTEMPTS = 10
 
 
-def check_lab(tools, pages: list[dict], plan: list[str], comparison_tools=None) -> list[Finding]:
+def check_lab(tools, pages: list[dict], plan: list[str]) -> list[Finding]:
     """Chạy các oracle chuyên biệt (ghim sẵn) cho lab được nhận diện, theo ``plan``.
 
     Nhận diện lab từ cờ ``lab`` trên các trang (juice-shop/webgoat) rồi gọi oracle
@@ -61,7 +61,7 @@ def check_lab(tools, pages: list[dict], plan: list[str], comparison_tools=None) 
         if "stored_xss" in plan:
             findings.extend(_webgoat_stored_xss(tools, base))
         if "idor" in plan:
-            findings.extend(_webgoat_idor(tools, comparison_tools, base))
+            findings.extend(_webgoat_idor(tools, base))
     if lab == "juice-shop":
         if "stored_xss" in plan:
             findings.extend(_juice_shop_stored_xss(tools, base))
@@ -133,7 +133,7 @@ def _webgoat_stored_xss(tools, base: str) -> list[Finding]:
 
 
 # [TN3 - A01 Broken Access Control] BOLA/IDOR WebGoat: phiên đã xác thực đọc đối tượng (profile) của người khác.
-def _webgoat_idor(tools, comparison_tools, base: str) -> list[Finding]:
+def _webgoat_idor(tools, base: str) -> list[Finding]:
     """Bài IDOR của WebGoat: một phiên đã xác thực đọc được đối tượng hồ sơ của người dùng khác."""
     login_url = base + "/WebGoat/IDOR/login"
     profile_url = base + "/WebGoat/IDOR/profile/2342388"

@@ -102,6 +102,11 @@ function renderReport(data) {
   document.querySelector('#findings').textContent = data.findings.length;
   document.querySelector('#ai').textContent = data.used_deepseek ? 'DEEPSEEK' : 'FALLBACK';
   document.querySelector('#f1').textContent = data.evaluation.ground_truth_available ? data.evaluation.f1_score : '-';
+  document.querySelector('#llm-calls').textContent = data.llm_calls ?? 0;
+  document.querySelector('#llm-tokens').textContent = (data.llm_usage && data.llm_usage.total_tokens != null) ? data.llm_usage.total_tokens : 0;
+  document.querySelector('#llm-latency').textContent = `${Math.round(data.llm_latency_ms ?? 0)} ms`;
+  document.querySelector('#llm-cost').textContent = (data.llm_cost_usd != null) ? `$${Number(data.llm_cost_usd).toFixed(4)}` : '$0';
+  document.querySelector('#scan-ms').textContent = `${data.duration_ms ?? 0} ms`;
   document.querySelector('#summary').textContent = data.agent_summary;
   document.querySelector('#timing').textContent = `Completed in ${data.duration_ms} ms · Precision ${data.evaluation.precision ?? '-'} · Recall ${data.evaluation.recall ?? '-'} · FPR ${data.evaluation.false_positive_rate ?? '-'} · Checks: ${Object.entries(data.test_timings_ms || {}).map(([name, ms]) => `${name} ${ms} ms`).join(', ')}`;
   document.querySelector('#trace').innerHTML = `<span class="trace-label">AGENT TRACE</span> ${data.agent_trace.map((step) => `<span class="trace-step">${escapeHtml(step.agent)}</span>`).join('<span class="trace-arrow">-&gt;</span>')}`;

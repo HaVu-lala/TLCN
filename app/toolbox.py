@@ -55,7 +55,7 @@ TOOL_SCHEMAS = [
             "required": ["url", "parameter", "payload", "kind"], "additionalProperties": False}}},
     {"type": "function", "function": {
         "name": "run_security_checks",
-        "description": "Run the full battery of deterministic, oracle-backed standing checks against the current session in one call: OWASP Top 10:2025 A02 Security Misconfiguration (missing headers, leaked stack traces), A03 Software Supply Chain (version disclosure) and A04 Cryptographic Failures (insecure cookies, missing transport hardening); A07 Authentication Failures (default credentials, no lockout) on any discovered login form; A01 Broken Access Control by forced-browsing privileged/admin endpoints, and BOLA/IDOR across two sessions when a comparison session exists; plus the pinned scenario oracles for a recognized training lab (Juice Shop/WebGoat). Passive and bounded; every finding is confirmed by its oracle.",
+        "description": "Run the full battery of deterministic, oracle-backed standing checks against the current session in one call: OWASP Top 10:2025 A02 Security Misconfiguration (missing headers, leaked stack traces), A03 Software Supply Chain (version disclosure) and A04 Cryptographic Failures (insecure cookies, missing transport hardening); A07 Authentication Failures (default credentials, no lockout) on any discovered login form; A01 Broken Access Control by forced-browsing privileged/admin endpoints; plus the pinned scenario oracles (including BOLA/IDOR) for a recognized training lab (Juice Shop/WebGoat). Passive and bounded; every finding is confirmed by its oracle.",
         "parameters": {"type": "object", "properties": {}, "additionalProperties": False}}},
     {"type": "function", "function": {
         "name": "generate_report",
@@ -67,10 +67,9 @@ TOOL_SCHEMAS = [
 class ToolBox:
     """Cài đặt tất định cho năm tool, tất cả đều qua Scope Guard."""
 
-    def __init__(self, tools: WebTools, comparison_tools: WebTools | None = None):
-        """Gắn bộ công cụ chính/so sánh, verifier và khởi tạo trạng thái (trang, phát hiện, bộ đếm)."""
+    def __init__(self, tools: WebTools):
+        """Gắn bộ công cụ chính, verifier và khởi tạo trạng thái (trang, phát hiện, bộ đếm)."""
         self.tools = tools
-        self.comparison_tools = comparison_tools
         self.verifier = VerificationAgent()
         self.pages: list[dict] = []
         self.findings: list[Finding] = []
@@ -152,7 +151,8 @@ class ToolBox:
     def probe_and_verify(self, url: str, parameter: str, payload: str, kind: str, method: str = "GET") -> dict:
         """Tool 3: tiêm payload + baseline trên một tham số rồi để ``VerificationAgent`` kết luận.
 
-        Với ``idor``: cần phiên so sánh; đọc cùng đối tượng từ hai phiên. Với
+        Với ``idor``: BOLA/IDOR chỉ được xác nhận bằng oracle ghim theo lab
+        (``run_security_checks`` -> ``check_lab``), không qua tiêm payload tổng quát. Với
         ``stored_xss``: đọc lại URL sạch (không mang payload) để chắc chắn payload được
         LƯU, không chỉ phản chiếu. Trả về {kind, url, parameter, confirmed, findings}.
         """
@@ -160,23 +160,18 @@ class ToolBox:
             self.pages = self.tools.crawl()
         ctx_kind, ctx = self._input_context(url, parameter, method)
         if kind == "idor":
-            # BOLA/IDOR được chứng minh bằng một danh tính THỨ HAI đọc được đối tượng của
-            # phiên thứ nhất, không phải bằng payload. Không có phiên so sánh thì tool không
-            # thể xác nhận; có thì đọc cùng đối tượng từ cả hai phiên (giống agent tất định).
-            if not self.comparison_tools:
-                return {"kind": kind, "url": public_url(url), "parameter": parameter, "confirmed": False,
-                        "findings": [], "note": "BOLA/IDOR requires a second (comparison) session; none was provided."}
-            baseline = self._probe_request(ctx_kind, ctx, url, parameter, payload, method)
-            injected = self._probe_request(ctx_kind, ctx, url, parameter, payload, method, tools=self.comparison_tools)
-        else:
-            baseline = self._probe_request(ctx_kind, ctx, url, parameter, "sentinel-baseline", method)
-            injected = self._probe_request(ctx_kind, ctx, url, parameter, payload, method)
-            if kind == "stored_xss":
-                # Đọc lại độc lập URL tài nguyên sạch (không mang tham số tiêm) để oracle
-                # thấy payload có LƯU lại không, chứ không phải chỉ được phản chiếu trong phản
-                # hồi tiêm (nếu không một endpoint chỉ phản chiếu sẽ bị gán nhầm là Stored XSS).
-                reread_target = ctx["action"] if ctx_kind == "form" else (ctx["url"] if ctx_kind == "json" else url)
-                injected = self.tools.request(reread_target)
+            # BOLA/IDOR không được kết luận bằng tiêm payload tổng quát; việc xác nhận
+            # thuộc về các oracle ghim theo lab trong run_security_checks (check_lab).
+            return {"kind": kind, "url": public_url(url), "parameter": parameter, "confirmed": False,
+                    "findings": [], "note": "BOLA/IDOR is confirmed only by the pinned lab oracles (run_security_checks), not by generic probing."}
+        baseline = self._probe_request(ctx_kind, ctx, url, parameter, "sentinel-baseline", method)
+        injected = self._probe_request(ctx_kind, ctx, url, parameter, payload, method)
+        if kind == "stored_xss":
+            # Đọc lại độc lập URL tài nguyên sạch (không mang tham số tiêm) để oracle
+            # thấy payload có LƯU lại không, chứ không phải chỉ được phản chiếu trong phản
+            # hồi tiêm (nếu không một endpoint chỉ phản chiếu sẽ bị gán nhầm là Stored XSS).
+            reread_target = ctx["action"] if ctx_kind == "form" else (ctx["url"] if ctx_kind == "json" else url)
+            injected = self.tools.request(reread_target)
         probe = AttackProbe(kind, injected["url"] or url, parameter, injected["body"], injected["status"],
                             baseline["body"], content_type=injected.get("headers", {}).get("content-type", "text/html"),
                             payload=payload, baseline_status=baseline["status"])
@@ -190,10 +185,9 @@ class ToolBox:
         """Tool 4: chạy toàn bộ dàn detector thường trực (``run_all``) + oracle lab (``check_lab``)."""
         if not self.pages:
             self.pages = self.tools.crawl()
-        ctx = DetectorContext(tools=self.tools, pages=self.pages, comparison_tools=self.comparison_tools)
+        ctx = DetectorContext(tools=self.tools, pages=self.pages)
         found = run_all(ctx)                                                         # registry: A01/A02/A03/A04/A07
-        found += check_lab(self.tools, self.pages, list(ALLOWED_TESTS),              # oracle SQLi/XSS/BOLA theo lab
-                           comparison_tools=self.comparison_tools)
+        found += check_lab(self.tools, self.pages, list(ALLOWED_TESTS))              # oracle SQLi/XSS/BOLA theo lab
         self.standing_checks_done = True
         return {"findings": self._record(found)}
 
@@ -229,8 +223,8 @@ SYSTEM_PROMPT = (
     "2. Use http_request whenever you need to inspect a specific page or endpoint before testing it.\n"
     "3. Always call run_security_checks once. It runs the whole standing battery in one call: "
     "A02/A03/A04 (headers, version, cookies), A07 (weak authentication), A01 Broken Access Control "
-    "(forced-browsing admin endpoints, and BOLA/IDOR when a comparison session exists), and the pinned "
-    "oracles for a recognized lab (Juice Shop/WebGoat).\n"
+    "(forced-browsing admin endpoints), and the pinned scenario oracles (including BOLA/IDOR) "
+    "for a recognized lab (Juice Shop/WebGoat).\n"
     "4. For each injectable input reconnaissance revealed (and not already covered in step 3), "
     "call probe_and_verify to test the injection family. This includes every search or query parameter AND the "
     "username field of any login form (a form with a password field, including one whose action is an /api/login "

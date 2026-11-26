@@ -23,8 +23,6 @@ class ScanRequest(BaseModel):
     """Tham số một yêu cầu quét gửi tới ``POST /api/scans``."""
     target_url: HttpUrl
     authorized: bool = Field(description="Explicit confirmation that the target is an authorized lab")
-    session_headers: dict[str, str] = Field(default_factory=dict, description="Optional lab session headers, such as Cookie or Authorization")
-    comparison_session_headers: dict[str, str] = Field(default_factory=dict, description="Optional second authorized lab session used for BOLA comparison")
     login: LoginRequest | None = Field(default=None, description="Optional authorized lab login used to create a scan session")
 
 

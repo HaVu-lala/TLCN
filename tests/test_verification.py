@@ -1,9 +1,11 @@
+import json
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from app.agent import AttackAgent, AttackProbe, VerificationAgent
-from app.evaluation import evaluate_demo, metrics
+from app.evaluation import metrics
 from app.main import app
 from app.schemas import Finding
 from app.tools import WebTools
@@ -44,10 +46,6 @@ def test_stored_xss_reads_again_without_submitted_payload(monkeypatch):
     tools.client.close()
 
 
-def test_different_objects_do_not_prove_bola():
-    assert not VerificationAgent().run([AttackProbe("idor", "http://localhost/demo/object", "id", "Object B", 200, "Object A")])
-
-
 def test_benign_reflected_tag_without_handler_is_not_xss():
     # An echoed <img> with no event handler proves HTML reflection, not script execution.
     body = '<div><img src="/logo.png"></div>'
@@ -61,33 +59,15 @@ def test_reflected_tag_with_event_handler_is_xss():
     assert [f.category for f in VerificationAgent().run([probe])] == ["Reflected XSS"]
 
 
-def test_safe_fixture_encodes_and_authorizes():
-    client = TestClient(app)
-    marker = "<script>alert(1)</script>"
-    assert marker not in client.get("/demo-safe", params={"q": marker}).text
-    assert marker not in client.get("/demo-safe/notes", params={"note": marker}).text
-    assert client.get("/demo-safe/object?id=1", headers={"X-Lab-User": "user-1"}).status_code == 200
-    assert client.get("/demo-safe/object?id=1", headers={"X-Lab-User": "user-2"}).status_code == 403
-
-
-def test_arbitrary_demo_path_has_no_ground_truth():
-    assert not evaluate_demo("http://localhost/demo", [{"status": 200}], [])["ground_truth_available"]
-
-
-def test_case_matching_requires_route_and_parameter():
-    finding = Finding(category="Stored XSS", severity="high", url="http://localhost/demo", parameter="q", evidence="test", recommendation="fix")
-    result = evaluate_demo("http://localhost/demo", [{"status": 200, "fixture_id": "sentinel-demo-v2"}], [finding])
-    assert result["true_positive"] == 0
-    assert result["false_negative"] == 4
-    assert result["false_positive"] == 1
-    assert not result["fpr_available"]
-
-
-def test_negative_fixture_measures_fpr():
-    result = evaluate_demo("http://localhost/demo-safe", [{"status": 200, "fixture_id": "sentinel-safe-v2"}], [])
-    assert result["true_negative"] == 4
-    assert result["false_positive_rate"] == 0
-    assert metrics(2, 1, 2, 3)["false_positive_rate"] == 0.25
+def test_metrics_compute_precision_recall_f1_and_fpr():
+    result = metrics(2, 1, 2, 3)
+    assert result["precision"] == round(2 / 3, 4)
+    assert result["recall"] == 0.5
+    assert result["false_positive_rate"] == 0.25
+    assert result["fpr_available"]
+    # Không có ca âm (fp=tn=0): FPR không khả dụng.
+    assert metrics(3, 0, 0, 0)["false_positive_rate"] is None
+    assert not metrics(3, 0, 0, 0)["fpr_available"]
 
 
 def test_attack_skips_out_of_scope_form_without_aborting():
@@ -143,24 +123,34 @@ def test_crawler_skips_blocked_redirect_without_sending_it(monkeypatch):
     tools.client.close()
 
 
-def test_planner_context_omits_secrets_and_validates_tests(monkeypatch):
+def test_planner_pipeline_is_deterministic_and_skips_deepseek(monkeypatch):
+    # Chế độ pipeline (tất định) không gọi DeepSeek kể cả khi đã cấu hình khóa API:
+    # kế hoạch được chọn theo quy tắc/cấu hình có sẵn, llm_calls = 0, tái lập được.
     from app.agent import PlanningAgent
     from app.config import settings
     from app import reasoning
+    from app.reasoning import ALLOWED_TESTS
     monkeypatch.setattr(settings, "deepseek_api_key", "fake-test-key")
-    def fake_post(url, **kwargs):
-        import json
-        content = json.dumps(kwargs["json"]["messages"])
-        assert "private-value" not in content
-        assert kwargs["json"]["max_tokens"] == settings.agent_max_tokens
-        return httpx.Response(200, request=httpx.Request("POST", url), json={
-            "choices": [{"message": {"content": '{"rationale":"try SQL","tests":["basic_sqli"]}'}}],
-            "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}})
-    monkeypatch.setattr(reasoning.httpx, "post", fake_post)
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("Chế độ pipeline không được gọi DeepSeek.")
+    monkeypatch.setattr(reasoning.httpx, "post", fail_if_called)
     planner = PlanningAgent("http://localhost/demo?secret=private-value")
-    assert planner.run([{"url": "http://localhost/demo", "forms": [{"action": "http://localhost/demo", "inputs": [{"name": "q", "value": "private-value"}]}]}]) == ["basic_sqli"]
-    assert planner.used_deepseek
-    assert planner.llm_usage["total_tokens"] == 15
+    plan = planner.run([{"url": "http://localhost/demo", "forms": [{"action": "http://localhost/demo", "inputs": [{"name": "q", "value": "private-value"}]}]}])
+    assert plan == list(ALLOWED_TESTS)
+    assert planner.used_deepseek is False
+    assert planner.llm_calls == 0
+    assert planner.llm_usage == {}
+
+
+def test_llm_context_builders_omit_secrets():
+    # public_url/page_context (dùng ở chế độ gọi hàm) không được để lộ giá trị tham số,
+    # fragment hay thông tin đăng nhập khi dựng ngữ cảnh gửi cho mô hình.
+    from app.reasoning import public_url, page_context
+    assert public_url("http://user:pass@localhost/demo?secret=private-value#frag") == "http://localhost/demo"
+    context = page_context([{"url": "http://localhost/demo?secret=private-value",
+                             "forms": [{"action": "http://localhost/demo?secret=private-value",
+                                        "inputs": [{"name": "q", "value": "private-value"}]}]}])
+    assert "private-value" not in json.dumps(context)
 
 
 def test_markdown_export_escapes_active_evidence(monkeypatch, tmp_path):

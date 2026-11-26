@@ -54,22 +54,21 @@ def live_snapshot(after: int = 0) -> dict:
 class WebTools:
     """Công cụ HTTP/trình duyệt có kiểm soát phạm vi, gắn với một mục tiêu cụ thể."""
 
-    def __init__(self, target_url: str, session_headers: dict[str, str] | None = None, login: LoginRequest | None = None):
+    def __init__(self, target_url: str, login: LoginRequest | None = None):
         """Khởi tạo client HTTP gắn Scope Guard; đăng nhập ngay nếu được cấp thông tin.
 
         Nếu mục tiêu trỏ tới ``/webgoat`` thì chuẩn hóa về trang khởi động WebGoat.
-        ``session_headers`` cho phép quét với phiên đã xác thực (Cookie/Authorization).
+        Phiên chỉ ở hai chế độ: ẩn danh, hoặc đăng nhập bằng tài khoản qua ``login``.
         """
         normalized_target = target_url.rstrip("/")
         parsed_target = urlparse(normalized_target)
         if parsed_target.path.lower() == "/webgoat":
             normalized_target = f"{parsed_target.scheme}://{parsed_target.netloc}/WebGoat/start.mvc"
         self.target_url = normalized_target
-        self.authentication_status = "header-session" if session_headers else "anonymous"
+        self.authentication_status = "anonymous"
         self.client = httpx.Client(
             timeout=settings.request_timeout_seconds,
             follow_redirects=True,
-            headers=session_headers or {},
             event_hooks={"request": [self._guard_request]},
         )
         self.login_spec = login
@@ -317,15 +316,6 @@ class WebTools:
             if query_params:
                 pages[-1]["endpoints"].append({"url": url.split("?", 1)[0], "method": "GET",
                                                "parameters": sorted(set(query_params)), "source": "query-param"})
-
-            if '<title>Sentinel Demo Lab</title>' in response.text and urlparse(url).path == "/demo":
-                pages[-1]["fixture_id"] = "sentinel-demo-v2"
-            elif '<title>Sentinel Safe Demo Lab</title>' in response.text and urlparse(url).path == "/demo-safe":
-                pages[-1]["fixture_id"] = "sentinel-safe-v2"
-            if pages[-1].get("fixture_id"):
-                # Quảng bá endpoint /object để agent kiểm thử phân quyền cấp đối tượng (BOLA/IDOR).
-                pages[-1]["endpoints"].append({"url": url.rstrip("/") + "/object", "method": "GET",
-                                               "parameters": ["id"], "source": "sentinel-demo-adapter"})
 
             if "OWASP Juice Shop" in response.text:
                 pages[-1]["lab"] = "juice-shop"

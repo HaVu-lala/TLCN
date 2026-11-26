@@ -25,7 +25,6 @@ class DetectorContext:
     """Everything a standing detector may need, passed uniformly."""
     tools: object
     pages: list[dict]
-    comparison_tools: object | None = None
 
 
 Detector = Callable[["DetectorContext"], list[Finding]]

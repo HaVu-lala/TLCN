@@ -3,37 +3,37 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from fastapi.testclient import TestClient
 
-from app.main import app, safe_login_failures
 from app.schemas import Finding, dedupe_findings
 from app.passive import passive_findings
 from app.auth_checks import check_authentication, find_login_forms
-from app.evaluation import _under_route, evaluate_extended, evaluate_lab
+from app.evaluation import _under_route, evaluate_lab
 from app.tools import WebTools
 
 
-def _page_from(client: TestClient, path: str, fixture_id: str) -> dict:
-    response = client.get(path)
-    return {"url": f"http://testserver{path}", "status": response.status_code,
-            "headers": dict(response.headers), "body": response.text,
-            "content_type": response.headers.get("content-type", ""), "fixture_id": fixture_id,
-            "forms": [{"action": f"http://testserver{path}/login", "method": "POST",
-                       "inputs": [{"name": "username", "type": "text"}, {"name": "password", "type": "password"}]}]}
+def _page(url: str, headers: dict) -> dict:
+    return {"url": url, "status": 200, "headers": {**headers, "content-type": "text/html"},
+            "body": "<html><body>App</body></html>", "content_type": "text/html"}
 
 
-def test_passive_flags_misconfig_version_and_cookie_on_demo():
-    client = TestClient(app)
-    findings = passive_findings([_page_from(client, "/demo", "sentinel-demo-v2")], "http://testserver/demo")
+def test_passive_flags_misconfig_version_and_cookie():
+    # Phản hồi thiếu security header, lộ phiên bản thành phần và đặt cookie không an toàn.
+    headers = {"Server": "Werkzeug/2.0.3 Python/3.12.1", "X-Powered-By": "Express/4.17.1",
+               "Set-Cookie": "app_session=4e7a1f9c; Path=/"}
+    findings = passive_findings([_page("http://testserver/app", headers)], "http://testserver/app")
     categories = {f.category for f in findings}
     assert "Security Misconfiguration" in categories
     assert "Software Supply Chain Exposure" in categories
     assert "Cryptographic Failures" in categories
 
 
-def test_passive_quiet_on_hardened_safe_demo():
-    client = TestClient(app)
-    findings = passive_findings([_page_from(client, "/demo-safe", "sentinel-safe-v2")], "http://testserver/demo-safe")
+def test_passive_quiet_on_hardened_response():
+    # Phản hồi đã gia cố: đủ security header, không lộ phiên bản, cookie có đủ cờ an toàn.
+    headers = {"Server": "sentinel", "Content-Security-Policy": "default-src 'self'",
+               "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff",
+               "Referrer-Policy": "no-referrer",
+               "Set-Cookie": "app_session=4e7a1f9c; Path=/; HttpOnly; Secure; SameSite=Strict"}
+    findings = passive_findings([_page("http://testserver/app-safe", headers)], "http://testserver/app-safe")
     assert findings == []
 
 
@@ -106,26 +106,6 @@ def test_auth_check_quiet_on_hardened_login():
     findings = check_authentication(tools, pages)
     tools.client.close()
     assert findings == []
-
-
-def test_evaluate_extended_scores_positive_and_negative():
-    from app.schemas import Finding
-    pages_pos = [{"url": "http://testserver/demo", "status": 200, "fixture_id": "sentinel-demo-v2"}]
-    findings = [
-        Finding(category="Security Misconfiguration", severity="medium", url="http://testserver/demo", parameter=None, evidence="e", recommendation="r"),
-        Finding(category="Software Supply Chain Exposure", severity="low", url="http://testserver/demo", parameter=None, evidence="e", recommendation="r"),
-        Finding(category="Cryptographic Failures", severity="medium", url="http://testserver/demo", parameter=None, evidence="e", recommendation="r"),
-        Finding(category="Authentication Failures", severity="high", url="http://testserver/demo/login", parameter="password", evidence="e", recommendation="r"),
-    ]
-    result = evaluate_extended("http://testserver/demo", pages_pos, findings)
-    assert result["ground_truth_available"]
-    assert result["true_positive"] == 4
-    assert result["recall"] == 1.0
-
-    pages_neg = [{"url": "http://testserver/demo-safe", "status": 200, "fixture_id": "sentinel-safe-v2"}]
-    negative = evaluate_extended("http://testserver/demo-safe", pages_neg, [])
-    assert negative["true_negative"] == 4
-    assert negative["false_positive_rate"] == 0.0
 
 
 def test_extended_lab_checks_juice_shop_a07_and_ftp():
@@ -405,15 +385,6 @@ def test_evaluate_lab_matches_spa_hash_route():
         assert outcomes["juice-shop-xss-01"] == "TP"
     _, outcomes = _lab_outcomes([_finding("http://localhost:3000/#/searching", "DOM XSS", "q")])
     assert outcomes["juice-shop-xss-01"] == "FN"
-
-
-def test_evaluate_extended_does_not_credit_sibling_fixture():
-    pages = [{"fixture_id": "sentinel-demo-v2", "status": 200}]
-    finding = _finding("http://testserver/demo-safe", "Security Misconfiguration")
-    result = evaluate_extended("http://testserver/demo", pages, [finding])
-    outcome = {s["category"]: s["outcome"] for s in result["scenarios"]}
-    assert outcome["Security Misconfiguration"] == "FN"
-    assert result["unmatched_findings"] == 1
 
 
 @pytest.mark.parametrize("module, param", [("app.open_redirect", "next"), ("app.path_traversal", "file")])
