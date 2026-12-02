@@ -18,7 +18,7 @@ Toàn bộ chỉ chạy trong môi trường lab **được cấp phép** (local
 - **`deterministic` — pipeline tất định (dự phòng):** chạy pipeline đa tác tử cố định, kết quả **tái lập được**, nhanh, không tốn token.
 - **`auto` (mặc định):** có key thì function-calling, không thì deterministic; function-calling lỗi sẽ tự lùi về deterministic.
 
-> Số liệu trích dẫn trong luận văn nên lấy từ chế độ **deterministic** cho ổn định; function-calling dùng để minh hoạ tính tự chủ của AI.
+> Luận văn báo cáo cả hai chế độ: **deterministic** cho tính tái lập (0 token), **function-calling** cho năng lực tự chủ của AI. Phần tổng hợp theo môi trường (mục 3.3.8) và các chỉ số ở mục 3.4 dùng chế độ function-calling.
 
 ## 3. Các kịch bản & lỗ hổng phát hiện được
 
@@ -42,14 +42,14 @@ Mỗi kịch bản là một detector đăng ký vào registry (`app/scenarios/t
 
 | Môi trường | Cổng | Khởi động | Đăng nhập | Kết quả quét thật |
 | --- | ---: | --- | --- | --- |
-| **OWASP Juice Shop** | 3000 | Docker | Tùy chọn (login để có thêm BOLA) | 9 lỗ hổng (không login) / 11 (có login) |
-| **OWASP WebGoat** | 8082 | Docker | **Bắt buộc** | 10 lỗ hổng |
-| **Bookstore (tự xây)** | 8081 | webapp-runner + PostgreSQL | Không cần | 11 điểm lỗ hổng duy nhất (phủ đủ các kịch bản) |
+| **OWASP Juice Shop** | 3000 | Docker | Tùy chọn (login để có thêm BOLA) | 11 phát hiện (có login) |
+| **OWASP WebGoat** | 8082 | Docker | **Bắt buộc** | 9 phát hiện |
+| **Bookstore (tự xây)** | 8081 | webapp-runner + PostgreSQL | Tùy chọn | 12 phát hiện (phủ đủ 7 kịch bản) |
+
+> Số phát hiện ở trên là kết quả quét thật ở chế độ gọi hàm (function-calling) trên từng môi trường.
 
 - **Juice Shop / WebGoat**: dùng oracle ghim theo lab trong `app/labs.py`.
-- **Bookstore**: ứng dụng Java do nhóm tự phát triển (`JVA-bookstore`), được bổ sung một số điểm cuối minh hoạ (`/search`, `/ebook`, `/import`) và biểu mẫu đăng nhập có thể crawl, để hệ thống phát hiện đầy đủ kịch bản bằng **bộ detector tổng quát** (không ghim theo lab).
-
-> Tài khoản demo và các bước chi tiết nằm trong **[DEMO.md](DEMO.md)**.
+- **Bookstore**: ứng dụng Java do nhóm tự phát triển (`JVA-bookstore`), có một số điểm cuối minh hoạ lỗ hổng: Reflected XSS tại `/search`, Path Traversal và Reflected XSS tại `/ebook`, XXE tại `/import`, SQL Injection tại `/api/login` và `/api/profile/password`, cùng các API quản trị `/api/admin/*` thiếu kiểm soát truy cập. Nhờ đó **bộ detector tổng quát** (không ghim theo lab) phát hiện đủ các kịch bản.
 
 ## 5. Cài đặt & chạy local
 
@@ -62,7 +62,7 @@ Copy-Item .env.example .env
 uvicorn app.main:app --reload
 ```
 
-Mở **http://localhost:8000**. Giao diện mặc định quét lab offline `http://127.0.0.1:8000/demo` (không cần API key). Lịch sử lưu tại `data/truoli.sqlite3`.
+Mở **http://localhost:8000**. Nhập URL mục tiêu là một lab được cấp phép (mặc định điền sẵn Juice Shop `http://127.0.0.1:3000`); không có API key vẫn chạy được ở chế độ deterministic. Lịch sử lưu tại `data/truoli.sqlite3`.
 
 ### Giao diện (dashboard bảo mật)
 
@@ -111,8 +111,6 @@ python demo\run_scan_report.py http://localhost:8081/
 python demo\demo_bangchung_sqli.py                                  # in từng Bước 1-6 SQLi với dữ liệu thật
 ```
 
-Quy trình demo đầy đủ cho buổi bảo vệ: xem **[DEMO.md](DEMO.md)**.
-
 ## 9. Báo cáo
 
 | Định dạng | Endpoint |
@@ -135,50 +133,53 @@ python scripts\export_reports.py            # reports/index.html + reports/bao-c
 
 ## 10. Đánh giá thực nghiệm
 
-- Fixture `/demo` (ca dương lõi + ca dương OWASP 2025) và `/demo-safe` (ca âm) có ground truth trong `docs/ground_truth.json`.
-- Đối chiếu theo **category + route + parameter**; tính Precision, Recall, F1, TP/FP/FN/TN, FPR; đo thời gian từng nhóm.
+- Tập đáp án (ground truth) cho ba môi trường **Juice Shop, WebGoat, Bookstore** nằm trong `docs/ground_truth.json`.
+- Mỗi phát hiện được đối chiếu theo **category + route + parameter** với tập đáp án, tính TP/FP/FN/TN rồi ra Precision, Recall, F1, FPR.
+- Ma trận nhầm lẫn theo từng loại lỗ hổng được lưu sẵn trong `docs/metrics_live_2026-12-01.json` (deterministic) và `docs/metrics_live_fc_2026-12-01.json` (function-calling).
 
-```powershell
-python scripts\benchmark_lab.py --start-local --repeats 3
-```
+Kết quả đo thật trên ba môi trường:
 
-Kết quả tham chiếu: benchmark lõi và nhóm OWASP mở rộng đều đạt **Precision = Recall = F1 = 1.0, FPR = 0.0**.
+| Chế độ | Precision | Recall | F1 | FPR |
+| --- | ---: | ---: | ---: | ---: |
+| deterministic (pipeline) | 0.97 | 0.97 | 0.97 | 0.011 |
+| function-calling (DeepSeek/ReAct) | 0.97 | 1.0 | 0.98 | 0.011 |
+
+Nếu chỉ tính các phát hiện đã có bằng chứng xác nhận, Precision đạt 1.0 và FPR = 0.
 
 ## 11. Chạy test
 
 ```powershell
-pytest -q        # 73 test: API, scope, repository, adapter lab, detector mở rộng, orchestrator tool-calling
+pytest -q        # 174 test: API, scope, repository, adapter lab, detector mở rộng, orchestrator tool-calling
 ```
 
 ## 12. Cấu trúc mã nguồn
 
 ```text
 app/
-  main.py          FastAPI routes, lab demo (/demo, /demo-safe), endpoint báo cáo + /api/live-log + /lich-su.html
+  main.py          FastAPI routes, endpoint báo cáo + /api/live-log + /lich-su.html
   agent.py         Điều phối đa tác tử (deterministic) + nhánh function-calling
   toolbox.py       Bộ tool + vòng lặp ReAct function-calling (AI chỉ gọi tool)
   tools.py         Crawler, HTTP request tool (log thời gian thực), Playwright, adapter Juice Shop/WebGoat/Bookstore
   labs.py          Oracle ghim theo lab (Juice Shop, WebGoat): SQLi/XSS/BOLA/PathTraversal/XXE/Auth/Misconfig
-  scenarios/       Detector tổng quát đăng ký registry: tn1 SQLi … tn4 passive, tn7 auth, tn8 open-redirect,
-                   tn9 csrf, tn10 path-traversal, tn11 xxe
+  scenarios/       Detector tổng quát đăng ký registry: tn1 SQLi, tn2 XSS, tn3 access-control, tn4 passive,
+                   tn7 auth, tn8 open-redirect, tn9 csrf, tn10 path-traversal, tn11 xxe
   passive.py       Detector thụ động A02/A03/A04 (header/cookie/version)
   access_control.py / auth_checks.py / path_traversal.py / xxe.py / csrf.py / open_redirect.py / browser_xss.py
-  evaluation.py    Metric lõi (evaluate_demo/lab) + mở rộng (evaluate_extended)
+  evaluation.py    Chấm điểm theo lab (evaluate_lab) + hàm metrics P/R/F1/FPR
   scope.py         Scope Guard giới hạn mục tiêu
   repository.py    Lưu lịch sử campaign bằng SQLite
   report_vi.py     Báo cáo HTML tiếng Việt + trang lịch sử tiếng Việt
   static/          Dashboard frontend (giao diện + nhật ký thời gian thực + thẻ severity)
 scripts/
   test_live_labs.py    Quét Juice Shop + WebGoat (đăng ký + đăng nhập)
-  benchmark_lab.py     Benchmark dương/âm, xuất data/benchmark
+  benchmark_lab.py     (cũ) benchmark fixture demo trước đây, không dùng cho số liệu hiện tại
   export_reports.py    Xuất báo cáo tiếng Việt ra file theo scan_id
   run_demo_experiment.py
 demo/
   run_scan_report.py       Quét + tự mở báo cáo tiếng Việt
   demo_bangchung_sqli.py   Tái hiện từng bước SQLi với dữ liệu thật
-docs/                ground_truth.json, figures và tài liệu đánh giá
-tests/               73 test
-DEMO.md              Hướng dẫn demo bảo vệ đầy đủ
+docs/                ground_truth.json, metrics_live_*.json, benchmark_zap/, figures và tài liệu đánh giá
+tests/               174 test
 ```
 
 ## 13. Giới hạn & hướng phát triển
