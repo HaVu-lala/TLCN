@@ -13,26 +13,19 @@
 | BOLA/IDOR | `AttackAgent`, `/demo/object` | Hai danh tính lab `user-1`/`user-2`; yêu cầu owner và người khác nhận cùng dữ liệu của owner. Chưa tổng quát cho các lab Docker |
 | Phản hồi và kiểm thử lại | `AttackAgent.refine` | Một lượt bổ sung có giới hạn, không lặp vô hạn |
 | Lịch sử và báo cáo | `app/repository.py`, `app/main.py` | SQLite, JSON, HTML và Markdown |
-| Đánh giá | `app/evaluation.py`, `scripts/benchmark_lab.py` | TP/FP/FN/TN, Precision/Recall/F1/FPR và thời gian từng phép kiểm tra |
+| Đánh giá | `app/evaluation.py`, `docs/ground_truth.json` | TP/FP/FN/TN, Precision/Recall/F1/FPR trên ba môi trường thật |
 
-## Chạy benchmark tái lập
+## Chạy kiểm thử và đối chiếu
 
 ```powershell
 python -m pytest tests -q
-python scripts/benchmark_lab.py --start-local --repeats 3
 ```
 
-Lệnh thứ hai tự chạy API tạm thời trên `127.0.0.1:8765`, tắt DeepSeek và browser,
-thực hiện hai fixture, lưu kết quả vào `data/benchmark`, rồi dừng API. Không sửa
-`.env`. Nếu cổng đã được dùng, dừng tiến trình đó hoặc dùng API riêng với `--api`
-và bỏ `--start-local`.
-
-- `/demo`: bốn trường hợp dương.
-- `/demo-safe`: bốn trường hợp âm với encode HTML và kiểm tra owner.
-- Danh tính owner: `X-Lab-User: user-1`; danh tính so sánh: `X-Lab-User: user-2`.
-- Báo cáo: `benchmark.json` chứa dữ liệu gốc; `benchmark.csv` chứa từng quan sát;
-  `benchmark.md` chứa bảng theo nhóm lỗ hổng.
-- Chỉ gán ground truth khi crawler nhận diện đúng fixture, không chỉ dựa vào path.
+Chỉ số đánh giá (Precision/Recall/F1/FPR) được đo trên ba môi trường thật
+(Juice Shop, WebGoat, Bookstore) bằng tập đáp án trong `docs/ground_truth.json`.
+Mỗi phát hiện đối chiếu theo category + route + parameter rồi tính TP/FP/FN/TN.
+Ma trận nhầm lẫn theo từng loại lỗ hổng lưu tại `docs/metrics_live_2026-12-01.json`
+(deterministic) và `docs/metrics_live_fc_2026-12-01.json` (function-calling).
 - Đơn vị đối chiếu là category + route + parameter. Bằng chứng trùng chỉ tính một lần.
 - Thời gian từng phép thử gồm gửi probe, xác thực và refinement; không gồm recon
   và planning. Đây là thời gian kiểm thử, không phải thời gian khai thác thành công.

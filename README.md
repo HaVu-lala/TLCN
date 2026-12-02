@@ -172,7 +172,6 @@ app/
   static/          Dashboard frontend (giao diện + nhật ký thời gian thực + thẻ severity)
 scripts/
   test_live_labs.py    Quét Juice Shop + WebGoat (đăng ký + đăng nhập)
-  benchmark_lab.py     (cũ) benchmark fixture demo trước đây, không dùng cho số liệu hiện tại
   export_reports.py    Xuất báo cáo tiếng Việt ra file theo scan_id
   run_demo_experiment.py
 demo/
