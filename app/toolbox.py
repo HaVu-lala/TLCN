@@ -133,7 +133,7 @@ class ToolBox:
                 return tools.browser_request(ctx, parameter, value)
             # Điền các ô khác của form bằng giá trị lành tính để kiểm tra trường bắt buộc
             # không chặn mất đường thực thi lỗ hổng.
-            values = {i["name"]: (i.get("value") or "sentinel-fill") for i in ctx.get("inputs", []) if i.get("name")}
+            values = {i["name"]: (i.get("value") or "truoli-fill") for i in ctx.get("inputs", []) if i.get("name")}
             values[parameter] = value
             form_method = ctx.get("method", method)
             return tools.request(ctx["action"], form_method,
@@ -141,7 +141,7 @@ class ToolBox:
                                  data=values if form_method != "GET" else None)
         if ctx_kind == "json":
             json_method = ctx.get("method", "POST")
-            body = {field: "sentinel-fill" for field in ctx.get("json_fields", [])}
+            body = {field: "truoli-fill" for field in ctx.get("json_fields", [])}
             body[parameter] = value
             return tools.request(ctx["url"], json_method, json_body=body)
         return tools.request(url, method, params={parameter: value} if method == "GET" else None,
@@ -164,7 +164,7 @@ class ToolBox:
             # thuộc về các oracle ghim theo lab trong run_security_checks (check_lab).
             return {"kind": kind, "url": public_url(url), "parameter": parameter, "confirmed": False,
                     "findings": [], "note": "BOLA/IDOR is confirmed only by the pinned lab oracles (run_security_checks), not by generic probing."}
-        baseline = self._probe_request(ctx_kind, ctx, url, parameter, "sentinel-baseline", method)
+        baseline = self._probe_request(ctx_kind, ctx, url, parameter, "truoli-baseline", method)
         injected = self._probe_request(ctx_kind, ctx, url, parameter, payload, method)
         if kind == "stored_xss":
             # Đọc lại độc lập URL tài nguyên sạch (không mang tham số tiêm) để oracle

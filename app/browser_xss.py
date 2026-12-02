@@ -63,7 +63,7 @@ def browser_reflected_xss(tools, pages: list[dict]) -> list[Finding]:
                 page.on("dialog", lambda d: (executed.append(d.message), d.dismiss()))
                 for url, param in targets:
                     for template in PAYLOAD_TEMPLATES:
-                        marker = "sentinel-" + uuid.uuid4().hex
+                        marker = "truoli-" + uuid.uuid4().hex
                         payload = template.format(m=marker)
                         sep = "&" if "?" in url else "?"
                         full = url + sep + urlencode({param: payload})

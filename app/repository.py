@@ -14,7 +14,7 @@ from app.schemas import ScanResult
 class ScanRepository:
     """Đọc/ghi kết quả quét vào cơ sở dữ liệu SQLite."""
 
-    def __init__(self, database_path: str = "data/sentinel.sqlite3"):
+    def __init__(self, database_path: str = "data/truoli.sqlite3"):
         """Mở (hoặc tạo) cơ sở dữ liệu và bảng ``scans`` nếu chưa có."""
         self.database_path = Path(database_path)
         self.database_path.parent.mkdir(parents=True, exist_ok=True)

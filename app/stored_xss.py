@@ -16,7 +16,7 @@ dung được LƯU rồi hiện lại - nên không nhầm với reflected XSS.
 
 Bước GIEO có GHI dữ liệu (state-changing) nên oracle chỉ chạy khi
 settings.aggressive_scan = True (tương tự "Active scan" của Burp/ZAP) và trong
-phạm vi được Scope Guard cho phép. Marker mang tiền tố 'sentinel-' để người dọn
+phạm vi được Scope Guard cho phép. Marker mang tiền tố 'truoli-' để người dọn
 tìm ra; bản ghi test có thể còn sót (hộp đen không chắc biết đường xóa) và điều
 này được nêu rõ trong evidence.
 """
@@ -147,7 +147,7 @@ def _seed_page(page, url: str, seeded: dict[str, dict]) -> bool:
             continue
         if tag == "input" and input_type in SKIP_INPUT_TYPES:
             continue
-        marker = "sentinel-" + uuid.uuid4().hex
+        marker = "truoli-" + uuid.uuid4().hex
         payload = f"<img src=x onerror=alert('{marker}')>"
         try:
             field = handle.get_attribute("name") or handle.get_attribute("id")

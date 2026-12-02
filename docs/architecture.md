@@ -56,6 +56,6 @@ See [lab_completion.md](lab_completion.md) for the current functional coverage.
 Both /demo and /demo-safe now have identified, versioned ground truth. Evaluation
 requires category, route and parameter matching. Stored XSS uses an independent
 read, SQL error checks require a successful non-error baseline, and BOLA on the
-Sentinel fixtures requires two known distinct lab identities. Only Planning uses
+TruoLi fixtures requires two known distinct lab identities. Only Planning uses
 the LLM; the other agents are deterministic workers. Docker ground truth is still
 unverified. The repeated benchmark exports JSON, CSV and Markdown.

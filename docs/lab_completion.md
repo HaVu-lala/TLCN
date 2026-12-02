@@ -45,7 +45,7 @@ lượng suy luận AI. Không suy rộng số liệu demo sang ứng dụng th�
 ## Các môi trường thay DVWA
 
 Compose cung cấp Juice Shop, WebGoat, Mutillidae II và bWAPP. Tất cả cổng được bind
-vào loopback máy host. Khởi động bằng `docker compose up --build`. Sentinel trong
+vào loopback máy host. Khởi động bằng `docker compose up --build`. TruoLi trong
 Docker dùng host nội bộ được ghi trong README, không dùng localhost cho container khác.
 
 Đã thử khởi động Docker Desktop nhưng Docker API vẫn không khả dụng trong lần kiểm tra này, vì vậy chưa tái chạy các container

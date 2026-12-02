@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Demo bao ve - Cach 1: chay ca he thong Sentinel va mo bao cao tu dong.
+"""Demo bao ve - Cach 1: chay ca he thong TruoLi va mo bao cao tu dong.
 
 Yeu cau da bat san:
     docker compose up -d juice-shop webgoat      # lab (3000, 8082)
-    uvicorn app.main:app --reload                # Sentinel API o cong 8000
+    uvicorn app.main:app --reload                # TruoLi API o cong 8000
 
 Cach chay:
     python demo/run_scan_report.py                       # quet Juice Shop (mac dinh)
@@ -17,7 +17,7 @@ import sys
 import webbrowser
 import httpx
 
-SENTINEL = "http://localhost:8000"
+TRUOLI = "http://localhost:8000"
 TARGET = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:3000"
 
 
@@ -48,9 +48,9 @@ def main():
                    "session_headers": headers, "comparison_session_headers": headers}
         print(">> Dang goi he thong quet (POST /api/scans)...")
         try:
-            r = client.post(SENTINEL + "/api/scans", json=payload, timeout=300)
+            r = client.post(TRUOLI + "/api/scans", json=payload, timeout=300)
         except httpx.ConnectError:
-            print("LOI: chua chay Sentinel. Hay chay: uvicorn app.main:app --reload")
+            print("LOI: chua chay TruoLi. Hay chay: uvicorn app.main:app --reload")
             return
         if r.status_code != 200:
             print("LOI", r.status_code, r.text[:300]); return
@@ -61,7 +61,7 @@ def main():
         print(f">> So phat hien that: {len(findings)}")
         for f in findings:
             print("   - %-28s | %-6s | %s" % (f["category"], f.get("severity", ""), f.get("url", "")[:60]))
-        report = f"{SENTINEL}/api/scans/{scan_id}/report.vi.html"
+        report = f"{TRUOLI}/api/scans/{scan_id}/report.vi.html"
         print(f">> Mo bao cao tieng Viet: {report}")
         webbrowser.open(report)
 

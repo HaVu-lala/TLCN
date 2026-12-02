@@ -1,4 +1,4 @@
-# So sánh Sentinel với OWASP ZAP (Chương 3)
+# So sánh TruoLi với OWASP ZAP (Chương 3)
 
 ## 1. Thiết lập thực nghiệm
 
@@ -8,7 +8,7 @@
   - **Baseline** (`zap-baseline.py`): spider + luật **thụ động** (passive) — nhanh, không gửi payload tấn công.
   - **Full/Active** (`zap-full-scan.py`): spider + luật **chủ động** (active) — gửi payload tiêm nhiễm, chậm hơn nhiều.
 - Mục tiêu chạy qua `host.docker.internal`: Juice Shop `:3000`, WebGoat `:8082/WebGoat/login`, Bookstore `:8081`.
-- Đối chứng với Sentinel chạy cùng ba môi trường (chế độ deterministic).
+- Đối chứng với TruoLi chạy cùng ba môi trường (chế độ deterministic).
 
 ## 2. Kết quả ZAP baseline (thụ động)
 
@@ -22,7 +22,7 @@ Cảnh báo ZAP baseline **chủ yếu là cấu hình/thụ động**: thiếu 
 
 **Điểm mấu chốt:** ở chế độ baseline, ZAP **không xác nhận** bất kỳ lỗ hổng tiêm nhiễm/kiểm soát truy cập nào (SQLi, XSS thực thi, BOLA/IDOR, Path Traversal, XXE) — vì baseline không gửi payload chủ động. Dấu hiệu XSS chỉ dừng ở mức **Info "Potential XSS"** (heuristic thụ động, chưa chứng minh thực thi).
 
-## 3. Kết quả Sentinel (có xác nhận khai thác)
+## 3. Kết quả TruoLi (có xác nhận khai thác)
 
 | Môi trường | Số phát hiện (đã xác nhận) |
 |---|---:|
@@ -36,7 +36,7 @@ Mỗi phát hiện do **oracle tất định** kết luận dựa trên bằng c
 
 Ký hiệu: ✓ = phát hiện **và** xác nhận; △ = chỉ gợi ý/cảnh báo không xác nhận; ✗ = không phát hiện.
 
-| Nhóm OWASP 2025 / Lỗ hổng | ZAP baseline | Sentinel |
+| Nhóm OWASP 2025 / Lỗ hổng | ZAP baseline | TruoLi |
 |---|:---:|:---:|
 | A05 – SQL Injection | ✗ | ✓ (sai biệt true/false, hoặc chữ ký lỗi SQL) |
 | A05 – XSS (reflected/stored/DOM) | △ "Potential XSS" (Info) | ✓ (Chromium thực thi / đọc lại payload lưu) |
@@ -52,10 +52,10 @@ Ký hiệu: ✓ = phát hiện **và** xác nhận; △ = chỉ gợi ý/cảnh 
 
 ## 5. Nhận xét
 
-1. **Bề rộng vs chiều sâu:** ZAP baseline cho **nhiều cảnh báo thụ động** (header/cấu hình/thông tin) — trùng với nhóm A02/A03/A04/CSRF mà Sentinel cũng phát hiện, nhưng kèm nhiều mục Low/Info mang tính nhiễu (noise). Ngược lại, ZAP baseline **bỏ sót toàn bộ** nhóm tiêm nhiễm và kiểm soát truy cập (SQLi, XSS thực thi, BOLA/BFLA, Path Traversal, XXE) mà Sentinel **xác nhận được bằng bằng chứng**.
-2. **Xác nhận khai thác (oracle tất định):** ZAP (kể cả khi active scan) báo cáo cảnh báo theo luật, còn Sentinel chỉ ghi nhận khi **chứng minh được tác động** (ví dụ marker XSS thực sự chạy trong trình duyệt, truy vấn SQL bị điều khiển qua sai biệt true/false) → tỷ lệ báo động giả thấp, mỗi phát hiện kèm PoC.
+1. **Bề rộng vs chiều sâu:** ZAP baseline cho **nhiều cảnh báo thụ động** (header/cấu hình/thông tin) — trùng với nhóm A02/A03/A04/CSRF mà TruoLi cũng phát hiện, nhưng kèm nhiều mục Low/Info mang tính nhiễu (noise). Ngược lại, ZAP baseline **bỏ sót toàn bộ** nhóm tiêm nhiễm và kiểm soát truy cập (SQLi, XSS thực thi, BOLA/BFLA, Path Traversal, XXE) mà TruoLi **xác nhận được bằng bằng chứng**.
+2. **Xác nhận khai thác (oracle tất định):** ZAP (kể cả khi active scan) báo cáo cảnh báo theo luật, còn TruoLi chỉ ghi nhận khi **chứng minh được tác động** (ví dụ marker XSS thực sự chạy trong trình duyệt, truy vấn SQL bị điều khiển qua sai biệt true/false) → tỷ lệ báo động giả thấp, mỗi phát hiện kèm PoC.
 3. **FAIL = 0 ở baseline** không có nghĩa mục tiêu an toàn; chỉ nghĩa là luật thụ động không đủ để kết luận các lỗ hổng cần tương tác chủ động — đúng giới hạn của quét thụ động.
-4. **Giới hạn đối chứng:** đây là so sánh **năng lực/định tính + đếm cảnh báo**, không phải benchmark Precision/Recall chung mẫu số (ZAP và Sentinel định nghĩa "phát hiện" khác nhau: ZAP đếm cảnh báo theo luật, Sentinel đếm lỗ hổng đã xác nhận). Kết quả active scan của ZAP (mục 6) bổ sung cho công bằng ở nhóm tiêm nhiễm.
+4. **Giới hạn đối chứng:** đây là so sánh **năng lực/định tính + đếm cảnh báo**, không phải benchmark Precision/Recall chung mẫu số (ZAP và TruoLi định nghĩa "phát hiện" khác nhau: ZAP đếm cảnh báo theo luật, TruoLi đếm lỗ hổng đã xác nhận). Kết quả active scan của ZAP (mục 6) bổ sung cho công bằng ở nhóm tiêm nhiễm.
 
 ## 6. ZAP full/active scan trên Bookstore (bổ sung)
 
@@ -72,8 +72,8 @@ Khác với baseline, **active scan có gửi payload tiêm nhiễm** nên bắt
 Tổng: 22 loại cảnh báo (3 Cao, 4 Trung bình, 9 Thấp, 6 Info).
 
 **Quan sát quan trọng:**
-- ZAP active **bắt được** SQL Injection, Reflected XSS và Path Traversal trên Bookstore (trùng với Sentinel ở các nhóm này).
-- Nhưng ZAP active **bỏ sót XXE** (điểm cuối `/import` cần một tài liệu XML khai báo external entity đúng cách — active scan mặc định không tạo được) và **bỏ sót BFLA/truy cập quản trị** (`/api/admin/*` — cần tri thức về endpoint quản trị và ngữ cảnh phân quyền). Sentinel **xác nhận cả hai** nhờ oracle chuyên biệt.
-- **Chi phí & độ ổn định:** active scan **không hoàn tất gọn** trong môi trường thực nghiệm — lần chạy thứ nhất container dừng đột ngột (`unexpected EOF`, dấu hiệu cạn bộ nhớ), lần thứ hai **quá 10 phút vẫn chưa kết thúc** (bị cắt theo giới hạn thời gian) dù đã cấp 4 GB RAM. Trong khi đó Sentinel quét Bookstore hoàn tất **~60 giây**, kết quả **tái lập được**.
+- ZAP active **bắt được** SQL Injection, Reflected XSS và Path Traversal trên Bookstore (trùng với TruoLi ở các nhóm này).
+- Nhưng ZAP active **bỏ sót XXE** (điểm cuối `/import` cần một tài liệu XML khai báo external entity đúng cách — active scan mặc định không tạo được) và **bỏ sót BFLA/truy cập quản trị** (`/api/admin/*` — cần tri thức về endpoint quản trị và ngữ cảnh phân quyền). TruoLi **xác nhận cả hai** nhờ oracle chuyên biệt.
+- **Chi phí & độ ổn định:** active scan **không hoàn tất gọn** trong môi trường thực nghiệm — lần chạy thứ nhất container dừng đột ngột (`unexpected EOF`, dấu hiệu cạn bộ nhớ), lần thứ hai **quá 10 phút vẫn chưa kết thúc** (bị cắt theo giới hạn thời gian) dù đã cấp 4 GB RAM. Trong khi đó TruoLi quét Bookstore hoàn tất **~60 giây**, kết quả **tái lập được**.
 
-**Kết luận bổ sung:** ngay cả ở chế độ active, ZAP **vẫn bỏ sót** các lỗ hổng cần tri thức ngữ cảnh/nghiệp vụ (XXE theo đúng điểm cuối, kiểm soát truy cập cấp chức năng) mà oracle chuyên biệt của Sentinel phát hiện; đồng thời active scan **chậm và kém ổn định** hơn nhiều so với pipeline tất định của Sentinel.
+**Kết luận bổ sung:** ngay cả ở chế độ active, ZAP **vẫn bỏ sót** các lỗ hổng cần tri thức ngữ cảnh/nghiệp vụ (XXE theo đúng điểm cuối, kiểm soát truy cập cấp chức năng) mà oracle chuyên biệt của TruoLi phát hiện; đồng thời active scan **chậm và kém ổn định** hơn nhiều so với pipeline tất định của TruoLi.

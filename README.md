@@ -1,8 +1,8 @@
-# Sentinel — Hệ thống kiểm thử xâm nhập ứng dụng web dùng AI Agent
+# TruoLi — Hệ thống kiểm thử xâm nhập ứng dụng web dùng AI Agent
 
 ## 1. Dự án này làm gì
 
-Sentinel là đồ án tiểu luận chuyên ngành: một **AI Pentest Agent** mô phỏng chuyên gia kiểm thử xâm nhập (pentester) cho ứng dụng web. Theo vòng lặp **ReAct** và pipeline đa tác tử (Recon → Planning → Attack → Verification → Reporting), hệ thống tự động:
+TruoLi là đồ án tiểu luận chuyên ngành: một **AI Pentest Agent** mô phỏng chuyên gia kiểm thử xâm nhập (pentester) cho ứng dụng web. Theo vòng lặp **ReAct** và pipeline đa tác tử (Recon → Planning → Attack → Verification → Reporting), hệ thống tự động:
 
 1. **Thu thập thông tin (Recon):** crawl các trang cùng host, bóc tách form/input/endpoint; render được cả input sinh bởi JavaScript (SPA) nhờ Playwright/Chromium.
 2. **Lập kế hoạch (Planning):** dùng mô hình DeepSeek để suy luận, hoặc kế hoạch dự phòng khi không có API key.
@@ -62,7 +62,7 @@ Copy-Item .env.example .env
 uvicorn app.main:app --reload
 ```
 
-Mở **http://localhost:8000**. Giao diện mặc định quét lab offline `http://127.0.0.1:8000/demo` (không cần API key). Lịch sử lưu tại `data/sentinel.sqlite3`.
+Mở **http://localhost:8000**. Giao diện mặc định quét lab offline `http://127.0.0.1:8000/demo` (không cần API key). Lịch sử lưu tại `data/truoli.sqlite3`.
 
 ### Giao diện (dashboard bảo mật)
 
@@ -88,7 +88,7 @@ Mỗi lần quét ghi lại số lần gọi LLM, token, độ trễ và chi ph�
 
 ```powershell
 docker compose up -d juice-shop webgoat       # Juice Shop :3000, WebGoat :8082
-uvicorn app.main:app --reload                 # Sentinel :8000
+uvicorn app.main:app --reload                 # TruoLi :8000
 ```
 
 Bookstore chạy riêng (không qua Docker compose):

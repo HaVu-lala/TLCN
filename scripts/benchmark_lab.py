@@ -1,4 +1,4 @@
-"""Repeat authorized Sentinel positive/negative fixtures and export Chapter 3 data."""
+"""Repeat authorized TruoLi positive/negative fixtures and export Chapter 3 data."""
 import argparse
 import csv
 import json
@@ -31,7 +31,7 @@ def benchmark(api, repeats, output):
                 response.raise_for_status()
                 report = response.json()
                 if not report["evaluation"].get("ground_truth_available"):
-                    raise RuntimeError("Target did not identify as a Sentinel benchmark fixture")
+                    raise RuntimeError("Target did not identify as a TruoLi benchmark fixture")
                 reports.append(report)
                 for case in report["evaluation"]["scenarios"]:
                     rows.append({"iteration": iteration, "fixture": fixture, **case,
@@ -57,7 +57,7 @@ def benchmark(api, repeats, output):
         ext_categories[category] = metrics(*(outcomes.count(k) for k in ("TP", "FP", "FN", "TN")))
     ext_timings = [row["check_duration_ms"] for row in ext_rows if row.get("check_duration_ms") is not None]
     ext_overall = metrics(*[sum(v[name] for v in ext_categories.values()) for name in ("true_positive", "false_positive", "false_negative", "true_negative")]) if ext_categories else {}
-    summary = {"tool": "Sentinel", "repeats": repeats, "scenario_observations": len(rows),
+    summary = {"tool": "TruoLi", "repeats": repeats, "scenario_observations": len(rows),
                "unique_scenarios": 8, "unmatched_findings": unmatched,
                "overall": metrics(*counts), "per_category": categories,
                "extended": {"categories": list(EXTENDED_CATEGORIES), "per_category": ext_categories,
@@ -78,7 +78,7 @@ def benchmark(api, repeats, output):
             writer = csv.DictWriter(stream, fieldnames=list(ext_rows[0]))
             writer.writeheader()
             writer.writerows(ext_rows)
-    lines = ["# Sentinel local fixture benchmark", "", f"{repeats} repetitions, 8 unique scenarios. Repetitions are not independent vulnerability samples.", "",
+    lines = ["# TruoLi local fixture benchmark", "", f"{repeats} repetitions, 8 unique scenarios. Repetitions are not independent vulnerability samples.", "",
              "| Category | TP | FP | FN | TN | Precision | Recall | F1 | FPR | Median check ms |",
              "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for category, value in categories.items():
@@ -86,7 +86,7 @@ def benchmark(api, repeats, output):
         lines.append("| " + category + " | " + " | ".join(str(value[k]) for k in keys) + " |")
     lines += ["", summary["timing_definition"], "", f"Unmatched claims outside the labeled cases: {unmatched}.",
               "", "SQLi in /demo is an error simulation. Static XSS evidence does not verify browser execution or CSP bypass. BOLA uses two fixed lab identities, not production authentication.",
-              "", "These metrics apply only to the eight Sentinel fixture cases, not OWASP Juice Shop/WebGoat or the OWASP Top 10 as a whole."]
+              "", "These metrics apply only to the eight TruoLi fixture cases, not OWASP Juice Shop/WebGoat or the OWASP Top 10 as a whole."]
     if ext_categories:
         lines += ["", "## OWASP Top 10:2025 extended scenarios", "",
                   f"Positive on /demo, negative on /demo-safe. Median extended-check duration: {summary['extended']['median_check_ms']} ms.", "",

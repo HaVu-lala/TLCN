@@ -29,7 +29,7 @@ def test_passive_flags_misconfig_version_and_cookie():
 
 def test_passive_quiet_on_hardened_response():
     # Phản hồi đã gia cố: đủ security header, không lộ phiên bản, cookie có đủ cờ an toàn.
-    headers = {"Server": "sentinel", "Content-Security-Policy": "default-src 'self'",
+    headers = {"Server": "truoli", "Content-Security-Policy": "default-src 'self'",
                "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff",
                "Referrer-Policy": "no-referrer",
                "Set-Cookie": "app_session=4e7a1f9c; Path=/; HttpOnly; Secure; SameSite=Strict"}
@@ -346,7 +346,7 @@ def test_path_traversal_probes_post_when_get_shares_the_url():
     from app.path_traversal import check_path_traversal
 
     def handler(request):
-        if request.method == "POST" and b"sentinel-benign" not in request.content:
+        if request.method == "POST" and b"truoli-benign" not in request.content:
             return httpx.Response(200, text="root:x:0:0:root:/root:/bin/bash")
         return httpx.Response(200, text="ok")
     pages = [{"endpoints": [{"url": "http://localhost/f", "parameters": ["file"]}],

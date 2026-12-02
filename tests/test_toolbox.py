@@ -34,7 +34,7 @@ def test_tool_calling_loop_executes_tools_and_confirms_finding(monkeypatch):
         [{"id": "c1", "type": "function", "function": {"name": "reconnaissance", "arguments": "{}"}}],
         [{"id": "c2", "type": "function", "function": {"name": "probe_and_verify", "arguments": json.dumps({
             "kind": "reflected_xss", "url": "http://localhost/demo", "parameter": "q",
-            "payload": "<script>alert('sentinel-x')</script>"})}}],
+            "payload": "<script>alert('truoli-x')</script>"})}}],
         [{"id": "c3", "type": "function", "function": {"name": "run_security_checks", "arguments": "{}"}}],
         [{"id": "c4", "type": "function", "function": {"name": "generate_report", "arguments": "{}"}}],
     ]
@@ -180,7 +180,7 @@ def test_probe_and_verify_stored_xss_requires_independent_persistence():
     tools.client = httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True)
     box = ToolBox(tools)
     box.pages = [{"forms": [], "endpoints": []}]
-    payload = "<script>alert('sentinel-stored')</script>"
+    payload = "<script>alert('truoli-stored')</script>"
     result = box.probe_and_verify("http://localhost/echo", "note", payload, "stored_xss", "GET")
     tools.client.close()
     assert not result["confirmed"]
@@ -200,7 +200,7 @@ def test_probe_and_verify_stored_xss_confirms_when_persisted():
     tools.client = httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True)
     box = ToolBox(tools)
     box.pages = [{"forms": [], "endpoints": []}]
-    payload = "<script>alert('sentinel-stored')</script>"
+    payload = "<script>alert('truoli-stored')</script>"
     result = box.probe_and_verify("http://localhost/notes", "note", payload, "stored_xss", "GET")
     tools.client.close()
     assert result["confirmed"]

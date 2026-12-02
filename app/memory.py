@@ -37,7 +37,7 @@ def _host(url: str) -> str:
 class LongTermMemory:
     """Bộ nhớ dài hạn bằng SQLite: lưu tri thức khai thác, bề mặt tấn công và phát hiện qua các phiên."""
 
-    def __init__(self, database_path: str = "data/sentinel.sqlite3"):
+    def __init__(self, database_path: str = "data/truoli.sqlite3"):
         """Mở cơ sở dữ liệu và tạo ba bảng tri thức nếu chưa có (knowledge/surface/scans)."""
         self.database_path = Path(database_path)
         self.database_path.parent.mkdir(parents=True, exist_ok=True)

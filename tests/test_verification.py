@@ -54,7 +54,7 @@ def test_benign_reflected_tag_without_handler_is_not_xss():
 
 
 def test_reflected_tag_with_event_handler_is_xss():
-    marker = "<img src=x onerror=alert('sentinel-active')>"
+    marker = "<img src=x onerror=alert('truoli-active')>"
     probe = AttackProbe("reflected_xss", "http://localhost/x", "q", f"<div>{marker}</div>", 200, content_type="text/html", payload=marker)
     assert [f.category for f in VerificationAgent().run([probe])] == ["Reflected XSS"]
 

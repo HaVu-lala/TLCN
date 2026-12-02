@@ -68,7 +68,7 @@ def seeded_json_sqli(ctx: DetectorContext):
     for spec in KNOWN_JSON_SQLI_ENDPOINTS:
         url = origin + spec["path"]
         field = spec["inject_field"]
-        baseline_body = {**spec["fields"], field: "sentinel-baseline"}
+        baseline_body = {**spec["fields"], field: "truoli-baseline"}
         inject_body = {**spec["fields"], field: "'"}
         try:
             baseline = ctx.tools.request(url, spec["method"], json_body=baseline_body)

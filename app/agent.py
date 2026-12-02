@@ -133,16 +133,16 @@ class AttackAgent:
                     for field in form.get("inputs", []):
                         name = field["name"]
                         if "reflected_xss" in plan and not form["action"].endswith("/notes"):
-                            marker = f"<script>alert('sentinel-{uuid.uuid4().hex}')</script>"
+                            marker = f"<script>alert('truoli-{uuid.uuid4().hex}')</script>"
                             result = self._request(form, name, marker, method)
                             probes.append(AttackProbe("reflected_xss", result["url"], name, result["body"], result["status"], content_type=result.get("headers", {}).get("content-type", ""), payload=marker))
                         if "stored_xss" in plan and form["action"].endswith("/notes"):
-                            marker = f"<script>alert('sentinel-{uuid.uuid4().hex}')</script>"
+                            marker = f"<script>alert('truoli-{uuid.uuid4().hex}')</script>"
                             self._request(form, name, marker, method)
                             result = self.tools.request(form["action"])
                             probes.append(AttackProbe("stored_xss", result["url"], name, result["body"], result["status"], content_type=result.get("headers", {}).get("content-type", ""), payload=marker))
                         if "basic_sqli" in plan and form.get("source") != "juice-shop-api-adapter":
-                            baseline = self._request(form, name, "sentinel-baseline", method)
+                            baseline = self._request(form, name, "truoli-baseline", method)
                             result = self._request(form, name, "'", method)
                             probes.append(AttackProbe("basic_sqli", result["url"], name, result["body"], result["status"], baseline["body"], baseline_status=baseline["status"]))
                 except ScopeError:
@@ -154,20 +154,20 @@ class AttackAgent:
                         probes.append(AttackProbe("sensitive_config", result["url"], "response", result["body"], result["status"]))
                     for name in endpoint.get("parameters", []):
                         if "reflected_xss" in plan:
-                            marker = f"<script>alert('sentinel-{uuid.uuid4().hex}')</script>"
+                            marker = f"<script>alert('truoli-{uuid.uuid4().hex}')</script>"
                             result = self._request_endpoint(endpoint, name, marker)
                             probes.append(AttackProbe("reflected_xss", result["url"], name, result["body"], result["status"], content_type=result.get("headers", {}).get("content-type", ""), payload=marker))
                         if "basic_sqli" in plan:
-                            baseline = self._request_endpoint(endpoint, name, "sentinel-baseline")
+                            baseline = self._request_endpoint(endpoint, name, "truoli-baseline")
                             result = self._request_endpoint(endpoint, name, "'")
                             probes.append(AttackProbe("basic_sqli", result["url"], name, result["body"], result["status"], baseline["body"], baseline_status=baseline["status"]))
                     # Tiêm vào trường thân JSON (vd API nhận payload JSON), điền đủ các trường
                     # khác để kiểm tra trường bắt buộc không chặn mất đường thực thi.
                     if "basic_sqli" in plan and endpoint.get("json_fields"):
                         method = endpoint.get("method", "POST")
-                        base = {field: "sentinel-fill" for field in endpoint["json_fields"]}
+                        base = {field: "truoli-fill" for field in endpoint["json_fields"]}
                         for name in endpoint["json_fields"]:
-                            baseline = self.tools.request(endpoint["url"], method, json_body={**base, name: "sentinel-baseline"})
+                            baseline = self.tools.request(endpoint["url"], method, json_body={**base, name: "truoli-baseline"})
                             result = self.tools.request(endpoint["url"], method, json_body={**base, name: "'"})
                             probes.append(AttackProbe("basic_sqli", result["url"], name, result["body"], result["status"], baseline["body"], baseline_status=baseline["status"]))
                 except ScopeError:
@@ -182,7 +182,7 @@ class AttackAgent:
         """
         if form.get("source") == "browser":
             return self.tools.browser_request(form, field, payload)
-        values = {item["name"]: (item.get("value") or "sentinel-fill") for item in form.get("inputs", [])}
+        values = {item["name"]: (item.get("value") or "truoli-fill") for item in form.get("inputs", [])}
         values[field] = payload
         return self.tools.request(form["action"], method, params=values if method == "GET" else None, data=values if method != "GET" else None)
 
@@ -208,13 +208,13 @@ class AttackAgent:
                         name = field["name"]
                         payloads = []
                         if "reflected_xss" in plan and "Reflected XSS" not in confirmed and not form["action"].endswith("/notes"):
-                            payloads.append(("reflected_xss", f"<img src=x onerror=alert('sentinel-{uuid.uuid4().hex}')>"))
+                            payloads.append(("reflected_xss", f"<img src=x onerror=alert('truoli-{uuid.uuid4().hex}')>"))
                         if "stored_xss" in plan and "Stored XSS" not in confirmed and form["action"].endswith("/notes"):
-                            payloads.append(("stored_xss", f"<img src=x onerror=alert('sentinel-{uuid.uuid4().hex}')>"))
+                            payloads.append(("stored_xss", f"<img src=x onerror=alert('truoli-{uuid.uuid4().hex}')>"))
                         if "basic_sqli" in plan and "Potential SQL Injection" not in confirmed and form.get("source") != "juice-shop-api-adapter":
                             payloads.append(("basic_sqli", "' OR '1'='1"))
                         for kind, payload in payloads:
-                            baseline = self._request(form, name, "sentinel-baseline", method) if kind == "basic_sqli" else None
+                            baseline = self._request(form, name, "truoli-baseline", method) if kind == "basic_sqli" else None
                             result = self._request(form, name, payload, method)
                             if kind == "stored_xss":
                                 result = self.tools.request(form["action"])

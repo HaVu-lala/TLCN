@@ -35,7 +35,7 @@ def index() -> FileResponse:
 @app.get("/api/health")
 def health() -> dict[str, str]:
     """Kiểm tra sức khỏe dịch vụ (health check)."""
-    return {"status": "ok", "service": "sentinel-agent"}
+    return {"status": "ok", "service": "truoli-agent"}
 
 
 @app.get("/api/scans")
@@ -61,7 +61,7 @@ def download_report(scan_id: str) -> JSONResponse:
     result = scan_repository.get(scan_id)
     if result is None:
         raise HTTPException(status_code=404, detail="Scan not found")
-    return JSONResponse(content=result.model_dump(), headers={"Content-Disposition": f'attachment; filename="sentinel-{scan_id}.json"'})
+    return JSONResponse(content=result.model_dump(), headers={"Content-Disposition": f'attachment; filename="truoli-{scan_id}.json"'})
 
 
 @app.get("/api/scans/{scan_id}/report.html", response_class=HTMLResponse)
@@ -114,7 +114,7 @@ def markdown_report(scan_id: str):
                       escape(item.evidence), "", escape(item.recommendation), ""])
     lines.extend(["## Check duration (ms)", "", *[f"- {name}: {duration}" for name, duration in result.test_timings_ms.items()], "",
                   "Durations include probes, verification and refinement; exclude recon and planning."])
-    return Response("\n".join(lines), media_type="text/markdown", headers={"Content-Disposition": f'attachment; filename="sentinel-{scan_id}.md"'})
+    return Response("\n".join(lines), media_type="text/markdown", headers={"Content-Disposition": f'attachment; filename="truoli-{scan_id}.md"'})
 
 
 @app.get("/api/live-log")

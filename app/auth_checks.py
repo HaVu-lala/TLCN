@@ -172,7 +172,7 @@ def _run_auth_checks(tools, pages: list[dict], findings: list[Finding]) -> None:
             return tools.request(action, method, params=data if method == "GET" else None,
                                  data=data if method != "GET" else None)
 
-        invalid = attempt("sentinel-unknown-user", "sentinel-wrong-password")
+        invalid = attempt("truoli-unknown-user", "truoli-wrong-password")
         history = [invalid]
 
         # (1) Thử credential mặc định.
@@ -191,7 +191,7 @@ def _run_auth_checks(tools, pages: list[dict], findings: list[Finding]) -> None:
         responses = [invalid]
         locked = _limiter_engaged(history)
         for _ in range(MAX_LOCKOUT_ATTEMPTS):
-            response = attempt("sentinel-lockout-user", "sentinel-wrong-password")
+            response = attempt("truoli-lockout-user", "truoli-wrong-password")
             responses.append(response)
             history.append(response)
             if _limiter_engaged(history):
