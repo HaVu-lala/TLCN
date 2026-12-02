@@ -136,9 +136,17 @@
           "status": "verified-local-build"
         },
         {
+          "id": "bookstore-xss-02",
+          "category": "Reflected XSS",
+          "oracle": "reflected-filename-unescaped-in-error-page",
+          "route": "/ebook",
+          "parameter": "file",
+          "status": "verified-local-build"
+        },
+        {
           "id": "bookstore-pathtraversal-01",
           "category": "Path Traversal",
-          "oracle": "arbitrary-file-read-or-reflected-filename",
+          "oracle": "arbitrary-file-read-via-unsanitized-path",
           "route": "/ebook",
           "parameter": "file",
           "status": "verified-local-build"
