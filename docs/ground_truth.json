@@ -114,6 +114,71 @@
       "notes": "Requires a registered lab account and an authenticated session. SQLi, Stored XSS and IDOR are confirmed by each lesson's completion oracle; A07 by repeated failed logins never locking out; A02 by the exposed Spring Boot Actuator /actuator/env. No employee or profile values are retained."
     },
     {
+      "name": "bookstore",
+      "target_host": "bookstore",
+      "port": 8081,
+      "ground_truth_available": true,
+      "fixture_id": "bookstore-v1",
+      "target_path": "/",
+      "expected_findings": [
+        "Reflected XSS",
+        "Path Traversal",
+        "XXE",
+        "SQL Injection"
+      ],
+      "scenarios": [
+        {
+          "id": "bookstore-xss-01",
+          "category": "Reflected XSS",
+          "oracle": "reflected-marker-unescaped-in-response",
+          "route": "/search",
+          "parameter": "q",
+          "status": "verified-local-build"
+        },
+        {
+          "id": "bookstore-pathtraversal-01",
+          "category": "Path Traversal",
+          "oracle": "arbitrary-file-read-or-reflected-filename",
+          "route": "/ebook",
+          "parameter": "file",
+          "status": "verified-local-build"
+        },
+        {
+          "id": "bookstore-xxe-01",
+          "category": "XXE",
+          "oracle": "etc-passwd-signature-external-entity",
+          "route": "/import",
+          "parameter": null,
+          "status": "verified-local-build"
+        },
+        {
+          "id": "bookstore-sqli-login-01",
+          "category": "SQL Injection",
+          "accepted_categories": [
+            "SQL Injection",
+            "Potential SQL Injection"
+          ],
+          "oracle": "db-error-signature-after-filter-bypass",
+          "route": "/api/login",
+          "parameter": "username",
+          "status": "verified-local-build"
+        },
+        {
+          "id": "bookstore-sqli-profile-01",
+          "category": "SQL Injection",
+          "accepted_categories": [
+            "SQL Injection",
+            "Potential SQL Injection"
+          ],
+          "oracle": "db-error-signature-legacy-concat",
+          "route": "/api/profile/password",
+          "parameter": "currentPassword",
+          "status": "verified-local-build"
+        }
+      ],
+      "notes": "Group-built Java servlet application served on port 8081; vulnerabilities are intentionally seeded for demonstration and are the authoritative answer key since the group authored the source. VulnDemoServlet seeds Reflected XSS (/search, param q, unescaped reflection), Path Traversal (/ebook, param file, no canonicalization) and XXE (/import, external entities enabled). Two SQL Injection sinks use string concatenation: /api/login (param username) is protected by a naive signature blacklist that the deterministic pipeline's fixed payload trips (HTTP 400 -> false negative) while function-calling adapts and reaches the DB-error signature; /api/profile/password (param currentPassword) concatenates in a legacy verification fallback. Read-only or bounded checks against the local build; no customer data retained."
+    },
+    {
       "name": "mutillidae",
       "target_host": "mutillidae",
       "port": 8083,
