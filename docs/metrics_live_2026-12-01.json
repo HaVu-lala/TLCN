@@ -1,0 +1,85 @@
+{
+  "description": "Live per-category confusion matrix on 3 real labs (Juice Shop v19.2.0, WebGoat, Bookstore), deterministic pipeline, 2026-12-01",
+  "per_category": {
+    "SQL Injection": {
+      "tp": 4,
+      "fp": 1,
+      "fn": 1,
+      "tn": 31
+    },
+    "XSS": {
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "tn": 27
+    },
+    "Broken Access Control": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "tn": 22
+    },
+    "Path Traversal": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "tn": 2
+    },
+    "XXE": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "tn": 0
+    },
+    "Authentication Failures": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "tn": 0
+    },
+    "Security Misconfiguration": {
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "tn": 0
+    },
+    "Software Supply Chain": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 3
+    },
+    "Cryptographic Failures": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 2
+    },
+    "Open Redirect": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 0
+    }
+  },
+  "total": {
+    "tp": 28,
+    "fp": 1,
+    "fn": 1,
+    "tn": 87,
+    "precision": 0.966,
+    "recall": 0.966,
+    "f1": 0.966,
+    "fpr": 0.011
+  },
+  "confirmed_only": {
+    "precision": 1.0,
+    "recall": 0.966,
+    "f1": 0.983,
+    "fpr": 0.0
+  },
+  "notes": [
+    "FP = 1 low-confidence Potential SQLi (status-diff) on WebGoat start.mvc lang (locale 500, not SQL).",
+    "FN = 1 Bookstore /catalog SQLi behind a signature filter (pipeline fixed payload blocked; function-calling catches it)."
+  ]
+}

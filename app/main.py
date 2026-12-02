@@ -20,7 +20,7 @@ from app.scope import ScopeError, validate_target
 from app.repository import ScanRepository
 from app.evaluation import evaluate_lab
 
-app = FastAPI(title="Sentinel Web Pentest Agent", version="0.1.0")
+app = FastAPI(title="TruoLi Web Pentest Agent", version="0.1.0")
 static_dir = Path(__file__).parent / "static"
 scan_repository = ScanRepository()
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
@@ -75,9 +75,9 @@ def html_report(scan_id: str) -> str:
         for item in result.findings
     ) or "<tr><td colspan='6'>No confirmed findings</td></tr>"
     trace = "".join(f"<li><b>{escape(step.agent)}</b> [{escape(step.status)}] {escape(step.detail)}</li>" for step in result.agent_trace)
-    return f"""<!doctype html><html><head><meta charset='utf-8'><title>Sentinel Report {escape(result.scan_id)}</title>
+    return f"""<!doctype html><html><head><meta charset='utf-8'><title>TruoLi Report {escape(result.scan_id)}</title>
     <style>body{{font:15px system-ui;max-width:1100px;margin:40px auto;color:#172321}}h1{{color:#ff6b3d}}table{{border-collapse:collapse;width:100%}}th,td{{border:1px solid #d8ddd2;padding:10px;text-align:left;vertical-align:top}}th{{background:#c9f36b}}</style></head>
-    <body><h1>Sentinel Security Report</h1><p><b>Target:</b> {escape(result.target_url)}<br><b>Duration:</b> {result.duration_ms} ms<br><b>Summary:</b> {escape(result.agent_summary)}</p>
+    <body><h1>TruoLi Security Report</h1><p><b>Target:</b> {escape(result.target_url)}<br><b>Duration:</b> {result.duration_ms} ms<br><b>Summary:</b> {escape(result.agent_summary)}</p>
     <h2>Agent trace</h2><ol>{trace}</ol><h2>Findings ({len(result.findings)})</h2><table><thead><tr><th>Category</th><th>Severity</th><th>URL</th><th>Parameter</th><th>Evidence</th><th>Recommendation</th></tr></thead><tbody>{findings}</tbody></table></body></html>"""
 
 
@@ -106,7 +106,7 @@ def markdown_report(scan_id: str):
     if result is None:
         raise HTTPException(status_code=404, detail="Scan not found")
     # Escape nội dung không tin cậy để nếu mở Markdown như HTML cũng không chạy được bằng chứng.
-    lines = ["# Sentinel Security Report", "", f"Target: {escape(result.target_url)}", "",
+    lines = ["# TruoLi Security Report", "", f"Target: {escape(result.target_url)}", "",
              f"Duration: {result.duration_ms} ms", "", escape(result.agent_summary), ""]
     for item in result.findings:
         lines.extend([f"## {escape(item.category)} ({item.severity})", "",

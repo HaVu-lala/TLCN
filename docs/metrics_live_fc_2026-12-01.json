@@ -1,0 +1,35 @@
+{
+  "description": "Live per-category confusion matrix on 3 real labs (Juice Shop v19.2.0, WebGoat, Bookstore), FUNCTION-CALLING mode (DeepSeek-chat, ReAct), 2026-12-01",
+  "mode": "function_calling",
+  "llm_usage_this_run": {
+    "juice_tokens": 16856,
+    "webgoat_tokens": 37997,
+    "bookstore_tokens": 33596,
+    "total_tokens": 88449,
+    "note": "Function-calling is non-deterministic; token counts vary per run. The confusion matrix is stable because detection is decided by shared evidence-based oracles, not by the model."
+  },
+  "per_category": {
+    "SQL Injection": { "tp": 5, "fp": 1, "fn": 0, "tn": 31 },
+    "XSS": { "tp": 5, "fp": 0, "fn": 0, "tn": 27 },
+    "Broken Access Control": { "tp": 3, "fp": 0, "fn": 0, "tn": 22 },
+    "Path Traversal": { "tp": 3, "fp": 0, "fn": 0, "tn": 2 },
+    "XXE": { "tp": 3, "fp": 0, "fn": 0, "tn": 0 },
+    "Authentication Failures": { "tp": 3, "fp": 0, "fn": 0, "tn": 0 },
+    "Security Misconfiguration": { "tp": 5, "fp": 0, "fn": 0, "tn": 0 },
+    "Software Supply Chain": { "tp": 0, "fp": 0, "fn": 0, "tn": 3 },
+    "Cryptographic Failures": { "tp": 1, "fp": 0, "fn": 0, "tn": 2 },
+    "Open Redirect": { "tp": 1, "fp": 0, "fn": 0, "tn": 0 }
+  },
+  "total": {
+    "tp": 29, "fp": 1, "fn": 0, "tn": 87,
+    "precision": 0.967, "recall": 1.0, "f1": 0.983, "fpr": 0.011
+  },
+  "confirmed_only": {
+    "precision": 1.0, "recall": 1.0, "f1": 1.0, "fpr": 0.0
+  },
+  "diff_vs_pipeline": "Identical candidate universe and oracles. The only cell that changes is Bookstore /catalog?q (signature-filtered SQLi): deterministic pipeline is blocked (HTTP 400 on fixed quote -> FN); function-calling adapts the payload (a%27%29) and confirms via DB-error signature -> TP. No new false positives appeared on any lab in function-calling mode.",
+  "notes": [
+    "The single FP is a low-confidence status-diff 'Potential SQLi' on WebGoat start.mvc lang (locale HTTP 500, not SQL); identical in both modes.",
+    "Function-calling reaches recall = 1.0 by defeating the signature filter that the deterministic pipeline misses (see superiority experiment)."
+  ]
+}

@@ -342,6 +342,7 @@ class WebTools:
                     {"url": urljoin(url, "/search"), "method": "GET", "parameters": ["q"], "source": "bookstore-adapter"},
                     {"url": urljoin(url, "/ebook"), "method": "GET", "parameters": ["file"], "source": "bookstore-adapter"},
                     {"url": urljoin(url, "/import"), "method": "POST", "parameters": [], "accepts_xml": True, "source": "bookstore-adapter"},
+                    {"url": urljoin(url, "/catalog"), "method": "GET", "parameters": ["q"], "source": "bookstore-adapter"},
                 ])
 
         if settings.browser_scan_enabled and not any(page.get("lab") for page in pages):

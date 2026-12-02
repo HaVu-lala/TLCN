@@ -1,4 +1,4 @@
-"""Chấm điểm theo kịch bản cho các môi trường lab Sentinel đã nhận diện (không phải URL bất kỳ).
+"""Chấm điểm theo kịch bản cho các môi trường lab TruoLi đã nhận diện (không phải URL bất kỳ).
 
 So khớp phát hiện của Agent với "ground truth" khai báo trong docs/ground_truth.json để
 tính độ phủ phát hiện (Recall) trong phạm vi các kịch bản đã ghim của từng lab Docker

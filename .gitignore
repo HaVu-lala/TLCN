@@ -4,3 +4,25 @@ __pycache__/
 .pytest_cache/
 *.pyc
 data/
+
+# Build artifacts (bookstore Tomcat build, not source)
+target/
+
+# Thesis documents + figures (not source code)
+*.docx
+~$*.docx
+docs/figures/
+
+# Redundant explanation/report docs (not source)
+/DEMO.md
+/GIAI_THICH_CODE.md
+/giải thích code.md
+/hỏi đáp code.md
+/KICH_BAN_BAO_CAO.md
+/MUC_2.3.4_oracle.md
+
+# Scratch / temporary outputs
+scratch_*.txt
+fc_metrics.txt
+*.backup
+scratchpad_backup_*

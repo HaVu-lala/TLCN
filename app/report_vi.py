@@ -223,7 +223,7 @@ def render_vietnamese_report(result) -> str:
           <div><b>Hệ thống mục tiêu:</b> {escape(result.target_url)}</div>
           <div><b>Ngày lập báo cáo:</b> {now}</div>
           <div><b>Thời gian quét:</b> {result.duration_ms:.0f} mili-giây · <b>Mã phiên:</b> {escape(result.scan_id)}</div>
-          <div><b>Thực hiện bởi:</b> Hệ thống AI Pentest Agent (Sentinel)</div>
+          <div><b>Thực hiện bởi:</b> Hệ thống AI Pentest Agent (TruoLi)</div>
         </div>
       </header>
 
