@@ -124,7 +124,9 @@
         "Reflected XSS",
         "Path Traversal",
         "XXE",
-        "SQL Injection"
+        "SQL Injection",
+        "Broken Access Control",
+        "Security Misconfiguration"
       ],
       "scenarios": [
         {
@@ -182,9 +184,40 @@
           "route": "/api/profile/password",
           "parameter": "currentPassword",
           "status": "verified-local-build"
+        },
+        {
+          "id": "bookstore-bac-01",
+          "category": "Broken Access Control",
+          "accepted_categories": [
+            "Broken Access Control",
+            "Potential BOLA/IDOR"
+          ],
+          "oracle": "admin-endpoint-reachable-without-admin-role",
+          "route": "/api/admin/users",
+          "parameter": null,
+          "status": "verified-local-build"
+        },
+        {
+          "id": "bookstore-misconfig-01",
+          "category": "Security Misconfiguration",
+          "oracle": "admin-data-exposed-without-authentication",
+          "route": "/api/admin/dashboard",
+          "parameter": null,
+          "status": "verified-local-build"
         }
       ],
-      "notes": "Group-built Java servlet application served on port 8081; vulnerabilities are intentionally seeded for demonstration and are the authoritative answer key since the group authored the source. VulnDemoServlet seeds Reflected XSS (/search, param q, unescaped reflection), Path Traversal (/ebook, param file, no canonicalization) and XXE (/import, external entities enabled). Two SQL Injection sinks use string concatenation: /api/login (param username) is protected by a naive signature blacklist that the deterministic pipeline's fixed payload trips (HTTP 400 -> false negative) while function-calling adapts and reaches the DB-error signature; /api/profile/password (param currentPassword) concatenates in a legacy verification fallback. Read-only or bounded checks against the local build; no customer data retained."
+      "negative_controls": [
+        {
+          "id": "bookstore-auth-neg-01",
+          "category": "Authentication Failures",
+          "oracle": "account-lockout-after-repeated-failed-logins",
+          "route": "/api/login",
+          "parameter": "password",
+          "expected": "safe",
+          "note": "SecurityManager locks the account after 5 failed attempts (HTTP 423), so the no-lockout oracle correctly stays silent; counted as a true negative in the Section 3.4 confusion matrix."
+        }
+      ],
+      "notes": "Group-built Java servlet application served on port 8081; vulnerabilities are intentionally seeded for demonstration and are the authoritative answer key since the group authored the source. VulnDemoServlet seeds Reflected XSS (/search, param q, unescaped reflection), Path Traversal (/ebook, param file, no canonicalization) and XXE (/import, external entities enabled). Two SQL Injection sinks use string concatenation: /api/login (param username) is protected by a naive signature blacklist that the deterministic pipeline's fixed payload trips (HTTP 400 -> false negative) while function-calling adapts and reaches the DB-error signature; /api/profile/password (param currentPassword) concatenates in a legacy verification fallback. Broken Access Control: JwtFilter authenticates but never checks role, so any logged-in user reaches /api/admin/* (e.g. /api/admin/users); /api/admin/categories, /api/admin/dashboard and /api/admin/promotions are served publicly and /api/admin/orders is bypassed from localhost. Security Misconfiguration: a hardcoded default admin secret and the publicly exposed admin dashboard. Authentication Failures is a negative control (see negative_controls): the login enforces account lockout, so the system correctly stays silent. Read-only or bounded checks against the local build; no customer data retained."
     },
     {
       "name": "mutillidae",
